@@ -1,0 +1,6 @@
+# Your photos, descriptions and generated PDFs - keep them out of version control.
+workspace/
+.venv/
+__pycache__/
+*.pyc
+.DS_Store

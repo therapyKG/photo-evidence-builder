@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Photo Evidence Builder</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-title">Photo Evidence Builder</div>
+    <div class="brand-sub">Photographic evidence PDF for USCIS filings (I-485 / I-130)</div>
+  </div>
+  <div class="top-actions">
+    <span id="saveState" class="save-state" aria-live="polite"></span>
+    <span id="summary" class="summary"></span>
+    <button id="btnAdd" class="btn">+ Add photos</button>
+    <button id="btnSort" class="btn" title="Order photos from oldest to newest">Sort by date</button>
+    <button id="btnGenerate" class="btn primary">Generate PDF</button>
+    <input id="fileInput" type="file" multiple accept="image/*,.heic,.heif,.HEIC,.HEIF" hidden>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <section class="panel">
+      <h2>Case details</h2>
+      <p class="hint">Printed at the top of every page, as USCIS asks for your name on each page of photos.</p>
+      <label>Applicant full name <span class="req">*</span>
+        <input data-key="applicant_name" placeholder="As written on your forms" autocomplete="off">
+      </label>
+      <label>A-Number
+        <input data-key="a_number" placeholder="e.g. A123456789 (if you have one)" autocomplete="off">
+        <span id="anumHint" class="field-hint"></span>
+      </label>
+      <label>Receipt number <span class="opt">optional</span>
+        <input data-key="receipt_number" placeholder="e.g. IOE0123456789" autocomplete="off">
+      </label>
+      <label>Exhibit title
+        <input data-key="exhibit_title" placeholder="Exhibit F - Photographs of Petitioner and Beneficiary Together" autocomplete="off">
+      </label>
+    </section>
+
+    <section class="panel">
+      <h2>Layout</h2>
+      <div class="seg" role="radiogroup" aria-label="Photos per page">
+        <label><input type="radio" name="per_page" data-key="per_page" value="2"><span>2 per page<small>larger photos</small></span></label>
+        <label><input type="radio" name="per_page" data-key="per_page" value="3"><span>3 per page<small>more compact</small></span></label>
+      </div>
+      <label class="check"><input type="checkbox" data-key="index_page"> Start with an index of all photos</label>
+      <label class="check"><input type="checkbox" data-key="show_file_info"> Print original file name &amp; camera</label>
+    </section>
+
+    <section class="panel">
+      <h2>Filing method</h2>
+      <div class="seg" role="radiogroup" aria-label="Filing method">
+        <label><input type="radio" name="target" data-key="target" value="online"><span>Online<small>each PDF &le; 12 MB</small></span></label>
+        <label><input type="radio" name="target" data-key="target" value="paper"><span>Paper / mail<small>print single-sided</small></span></label>
+      </div>
+      <label>Image quality
+        <select data-key="quality">
+          <option value="high">High (300 dpi)</option>
+          <option value="standard">Standard (220 dpi), recommended</option>
+          <option value="compact">Compact (160 dpi)</option>
+        </select>
+      </label>
+      <p class="hint">For online filing, quality is lowered automatically only if needed to keep each file under USCIS's 12 MB limit.</p>
+    </section>
+
+    <section class="panel">
+      <h2>Maps &amp; places</h2>
+      <label>Map provider
+        <select data-key="map_provider">
+          <option value="osm">OpenStreetMap (free, no key)</option>
+          <option value="google">Google Maps (your API key)</option>
+          <option value="none">Off (nothing leaves this computer)</option>
+        </select>
+      </label>
+      <label id="keyRow">Google Maps API key
+        <input data-key="google_api_key" type="password" placeholder="AIza..." autocomplete="off">
+        <span class="field-hint">Enable "Maps Static API" and "Geocoding API" for the key.</span>
+      </label>
+      <label>Map zoom
+        <select data-key="map_zoom">
+          <option value="17">Street</option>
+          <option value="15">Neighborhood</option>
+          <option value="13">District</option>
+          <option value="11">City</option>
+        </select>
+      </label>
+      <p class="hint">Only GPS coordinates and place names you look up are sent to the map provider, never your photos.</p>
+    </section>
+
+    <details class="panel tips">
+      <summary>USCIS tips for photo evidence</summary>
+      <ul>
+        <li>Pages are US Letter (8.5&times;11 in), single-sided, numbered "Page X of Y", with your name and A-Number at the top. The app handles this.</li>
+        <li><b>Online filing:</b> upload the PDF as evidence. Files must be PDF/JPG, at most 12 MB, and not password-protected. The app handles this.</li>
+        <li><b>Paper filing:</b> print at 100% / "Actual size", single-sided, on plain white letter paper. Don't staple, bind or use photo albums. USCIS may scan pages in black and white.</li>
+        <li>Write descriptions in English and name everyone shown. Say where you were and what the occasion was.</li>
+        <li>Choose photos from different times and places, ideally with family and friends.</li>
+      </ul>
+    </details>
+  </aside>
+
+  <main class="main" id="main">
+    <div id="empty" class="empty">
+      <div class="drop-icon" aria-hidden="true">&#x1F5BC;</div>
+      <h3>Add your photos</h3>
+      <p>Drag photos here or <button id="btnAddEmpty" class="link">choose files</button>.<br>
+        JPG, HEIC (iPhone), PNG, TIFF and WebP are supported. Geotagged photos get a place name and map automatically.</p>
+    </div>
+    <div id="list" class="list"></div>
+  </main>
+</div>
+
+<div id="dropOverlay" class="drop-overlay" hidden><div>Drop photos to add them</div></div>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+
+<div id="modal" class="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h2 id="modalTitle"></h2>
+    <div id="modalBody"></div>
+    <div class="modal-actions">
+      <button id="btnReveal" class="btn">Show in folder</button>
+      <button id="btnCloseModal" class="btn primary">Close</button>
+    </div>
+  </div>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
